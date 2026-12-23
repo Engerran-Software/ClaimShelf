@@ -1,0 +1,45 @@
+ClaimShelf
+Copyright (c) 2026 ClaimShelf contributors
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, version 3 only
+(GPL-3.0-only). See LICENSE for the full license text.
+
+Inspiration and credit
+----------------------
+ClaimShelf was inspired by the workflows and labeling of the Free Game Claimer browser add-on:
+
+  "Free Game Claimer: Epic, Steam, GOG, Prime"
+  by spin311
+  https://addons.mozilla.org/en-US/firefox/addon/free-game-claime-steam-epic/
+  https://github.com/spin311/epic-free-games-claim
+  License: GNU General Public License v3.0
+
+ClaimShelf is an independent desktop implementation. It is not affiliated with, endorsed by, or
+sponsored by the add-on's author or by any store mentioned in this program.
+
+Stores and trademarks
+---------------------
+Epic Games, Epic Games Store, Steam, GOG and IndieGala are trademarks or registered trademarks of
+their respective owners. Game titles, cover art and store pages belong to their owners. ClaimShelf
+does not claim ownership of any of them and loads store pages and artwork directly from the stores.
+
+Bundled third-party software
+----------------------------
+- Electron (MIT License) - https://github.com/electron/electron
+- React and React DOM (MIT License) - https://github.com/facebook/react
+- node-html-parser (MIT License) - https://github.com/taoqf/node-html-parser
+
+Build-time tools (not included in the packaged app): Vite, esbuild, TypeScript, Vitest, sharp,
+electron-builder and the sharp/libvips image libraries, each under its own license.
+
+Bundled fonts
+-------------
+- Fraunces - Copyright 2018 The Fraunces Project Authors
+  (https://github.com/undercasetype/Fraunces), SIL Open Font License 1.1.
+  License text: licenses/Fraunces-OFL.txt
+- Manrope - Copyright 2018 The Manrope Project Authors
+  (https://github.com/googlefonts/manrope), SIL Open Font License 1.1.
+  License text: licenses/Manrope-OFL.txt
+
+Application icon and logo are original artwork created for ClaimShelf.

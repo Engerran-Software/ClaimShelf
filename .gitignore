@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-electron/
+release/
+.ref/
+.debs/
+*.log
+.DS_Store
+Thumbs.db
+preview-*.png
+shot-*.png

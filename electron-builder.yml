@@ -1,0 +1,36 @@
+appId: com.claimshelf.app
+productName: ClaimShelf
+copyright: Copyright (c) 2026 ClaimShelf contributors
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+
+asar: true
+npmRebuild: false
+electronLanguages:
+  - en-US
+
+win:
+  executableName: ClaimShelf
+  icon: build/icon.ico
+  signExecutable: false
+  target:
+    - target: dir
+      arch:
+        - x64
+
+extraResources:
+  - from: LICENSE
+    to: LICENSE
+  - from: NOTICE
+    to: NOTICE
+  - from: README.md
+    to: README.md
+  - from: licenses
+    to: licenses
