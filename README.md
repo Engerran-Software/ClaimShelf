@@ -1,5 +1,7 @@
 # ClaimShelf
 
+[![Listed in the NKS Hub catalog](https://img.shields.io/badge/listed%20in-NKS%20Hub%20catalog-101828)](https://katalog.nks-hub.cz/en/entries/claimshelf)
+
 ClaimShelf is a standalone Windows desktop app that finds free games and adds them to your
 library on **Epic Games Store, Steam, GOG and IndieGala**. It is a private alternative to the
 browser add-on [Free Game Claimer: Epic, Steam, GOG, Prime](https://addons.mozilla.org/en-US/firefox/addon/free-game-claime-steam-epic/):
