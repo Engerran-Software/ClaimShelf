@@ -1,9 +1,14 @@
 {
   "name": "claimshelf",
   "productName": "ClaimShelf",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A private Windows app that finds and claims free games from Epic Games, Steam, GOG and IndieGala.",
   "author": "ClaimShelf",
+  "homepage": "https://github.com/Engerran-Software/ClaimShelf",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Engerran-Software/ClaimShelf.git"
+  },
   "license": "GPL-3.0-only",
   "private": true,
   "type": "module",
@@ -19,8 +24,9 @@
     "test": "vitest run",
     "icon": "node scripts/make-icon.mjs",
     "dist:win": "npm run build && electron-builder --win dir --x64 --publish never",
+    "setup:win": "npm run build && electron-builder --win nsis --x64 --publish never",
     "package:win": "node scripts/package-win.mjs",
-    "release:win": "npm run dist:win && npm run package:win"
+    "release:win": "npm run build && electron-builder --win dir --x64 --publish never && electron-builder --win nsis --x64 --publish never && npm run package:win"
   },
   "dependencies": {
     "node-html-parser": "9.0.22",

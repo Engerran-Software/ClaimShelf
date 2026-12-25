@@ -6,6 +6,15 @@ directories:
   output: release
   buildResources: build
 
+toolsets:
+  nsis: "1.2.1"
+
+publish:
+  - provider: github
+    owner: Engerran-Software
+    repo: ClaimShelf
+    releaseType: release
+
 files:
   - dist/**/*
   - dist-electron/**/*
@@ -21,9 +30,24 @@ win:
   icon: build/icon.ico
   signExecutable: false
   target:
-    - target: dir
+    - target: nsis
       arch:
         - x64
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ClaimShelf
+  uninstallDisplayName: ClaimShelf
+  deleteAppDataOnUninstall: false
+  license: LICENSE
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  artifactName: ClaimShelf-${version}-win-x64-setup.${ext}
 
 extraResources:
   - from: LICENSE

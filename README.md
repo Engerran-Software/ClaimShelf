@@ -28,13 +28,24 @@ Gaming was left out instead of being shipped half-working.
 
 ## Get started (Windows 10/11, 64-bit)
 
-1. Download `ClaimShelf-1.0.0-win-x64.zip` from the `release` folder and extract it.
-2. Run `ClaimShelf.exe`.
-3. Open **Stores** and sign in to each store you want to use. A separate store window opens; you
+Choose one download from the [latest GitHub release](https://github.com/Engerran-Software/ClaimShelf/releases/latest):
+
+- **Setup file:** run `ClaimShelf-1.0.1-win-x64-setup.exe`. By default it installs ClaimShelf for your
+  Windows user only (the setup also offers an all-users install, which needs administrator rights),
+  creates Desktop and Start menu shortcuts, and adds an entry in Windows Settings → Apps.
+- **Portable ZIP:** extract `ClaimShelf-1.0.1-win-x64.zip` and run `ClaimShelf.exe`.
+
+Then:
+
+1. Run `ClaimShelf.exe` (or the new ClaimShelf shortcut).
+2. Open **Stores** and sign in to each store you want to use. A separate store window opens; you
    type your password only on the store's own page. ClaimShelf closes the window by itself when it
    sees that you are signed in.
-4. Go back to **Overview** and press **Claim now**. The first automatic check waits 30 minutes;
+3. Go back to **Overview** and press **Claim now**. The first automatic check waits 30 minutes;
    after that ClaimShelf follows the schedule in **Settings**.
+
+The setup file does not remove your ClaimShelf data when you uninstall it. Use **Settings → Clear
+all data** first if you want to remove saved sign-ins, profiles, settings and history.
 
 The build is **not code-signed**. Windows SmartScreen may show "Windows protected your PC". Choose
 **More info → Run anyway** if you trust the file you built or downloaded.
@@ -141,15 +152,23 @@ npm run build                    # main process, preloads and renderer
 npm run dev                      # browser preview at http://localhost:3000 with sample data
 npm start                        # Electron app (needs a desktop session)
 npm run dist:win                 # release/win-unpacked via electron-builder (x64, unsigned)
-npm run package:win              # release/ClaimShelf-1.0.0-win-x64.zip
+npm run setup:win                # release/ClaimShelf-<version>-win-x64-setup.exe (NSIS installer)
+npm run package:win              # release/ClaimShelf-<version>-win-x64.zip
+npm run release:win              # build unpacked app, setup file and portable ZIP
 npm run icon                     # rebuild build/icon.png and build/icon.ico
 ```
 
 - `npm run dev` serves only the UI; it uses a local mock of the desktop bridge and never touches
   real accounts. The packaged app never loads the mock.
 - `electron-builder` edits the Windows executable icon and version info with `resedit` (pure
-  JavaScript), and code signing is skipped, so the `dir` target does not need Wine. The zip is made
-  by `scripts/package-win.mjs` and contains `ClaimShelf.exe` and its runtime files.
+  JavaScript), and code signing is skipped, so the `dir` target does not need Wine. The NSIS
+  setup file builds natively on Windows. On Linux it needs Wine, because electron-builder runs
+  the temporary installer to extract the uninstaller. The setup file defaults to the current
+  user and can be updated by running a newer setup file. The zip is made by
+  `scripts/package-win.mjs` and contains `ClaimShelf.exe` and its runtime files.
+- Automatic updates are not enabled yet. The GitHub Releases publish config is ready for
+  `Engerran-Software/ClaimShelf`. A later release can add `electron-updater`, then publish the
+  NSIS setup file, its `.blockmap` file and `latest.yml` from the same electron-builder build.
 - The packaged app's `resources` folder includes `LICENSE`, `NOTICE`, `README.md` and the font
   licenses from `licenses/`.
 
