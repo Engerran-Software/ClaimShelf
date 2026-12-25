@@ -168,6 +168,11 @@ tests/          Vitest tests for store parsing/validation, Epic order totals, pr
                 schedule and CSV logic
 ```
 
+## Community and support
+
+- Questions, ideas, and feature requests: [GitHub Discussions](https://github.com/Engerran-Software/ClaimShelf/discussions)
+- Bug reports: [GitHub Issues](https://github.com/Engerran-Software/ClaimShelf/issues)
+
 ## Credits and license
 
 ClaimShelf is free software under the **GNU General Public License v3.0 only** (`GPL-3.0-only`);
