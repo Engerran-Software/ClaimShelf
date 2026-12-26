@@ -20,7 +20,7 @@ store profiles on your PC.
 - Keeps a claim history with **Export CSV**, and remembers which games are already in your library.
 - Runs quietly in the system tray, can start with Windows, and can notify you about new games.
 
-**Supported in version 1.0.0:** Epic Games Store, Steam, GOG and IndieGala.
+**Supported in version 1.0.1:** Epic Games Store, Steam, GOG and IndieGala.
 
 **Not included in version 1:** Prime Gaming. Its freebies need an Amazon Prime / Luna account and
 often arrive as codes that must be redeemed on other stores. That is a separate flow, so Prime

@@ -252,7 +252,7 @@ export function SettingsPage({
             <Icon name="info" size={15} />
             <span>
               {state.security.persistent
-                ? 'Signed in and ready. Your vault unlocks with your Windows account.'
+                ? `Signed in and ready. Your vault is protected by ${security.label}.`
                 : 'Secure storage is unavailable, so this build runs in memory only.'}
             </span>
           </div>

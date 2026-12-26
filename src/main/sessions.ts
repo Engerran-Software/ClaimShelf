@@ -267,7 +267,3 @@ export class StoreSessions {
     for (const store of STORE_IDS) await this.clear(store);
   }
 }
-
-export function isAllowedLocalValue(value: string): boolean {
-  return value.length <= MAX_LOCAL_VALUE;
-}

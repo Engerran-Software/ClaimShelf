@@ -39,7 +39,6 @@ export function parseGogGiveaway(html: string, now: Date = new Date()): Game | n
   }
 
   let sectionId: string | null = null;
-  let sectionEntryKey: string | null = null;
   for (const [key, rawEntry] of Object.entries(state)) {
     const path = keyPath(key);
     if (!/\/v1\/pages\/[^/]+$/.test(path)) continue;
@@ -49,14 +48,10 @@ export function parseGogGiveaway(html: string, now: Date = new Date()): Game | n
       const section = asRecord(rawSection);
       if (section?.sectionType === 'GIVEAWAY_SECTION' && typeof section.sectionId === 'string') {
         sectionId = section.sectionId;
-        sectionEntryKey = key;
         break;
       }
     }
-    if (sectionId) {
-      void sectionEntryKey;
-      break;
-    }
+    if (sectionId) break;
   }
   if (!sectionId) return null;
 
@@ -90,12 +85,6 @@ export function parseGogGiveaway(html: string, now: Date = new Date()): Game | n
   if (endDate) game.endsAt = endDate;
   if (/^https:\/\//.test(image)) game.image = image;
   return game;
-}
-
-export function parseGogSession(html: string): StoreLogin {
-  if (!/<[a-z]/i.test(html)) return 'unknown';
-  if (/header-top-user|account-menu|login/i.test(html) && /menu-user|account|logout/i.test(html)) return 'connected';
-  return 'unknown';
 }
 
 export function parseGogOwnedResponse(data: unknown): boolean | null {

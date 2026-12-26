@@ -141,7 +141,7 @@ export function StoresPage({ state, now, onSignIn, onSignOut, onUpdateSettings }
                     <span className="spinner spinner-sm spinner-amber" />
                   ) : (
                     <Icon
-                      name={pillState === 'connected' ? 'checkCircle' : pillState === 'off' ? 'info' : 'info'}
+                      name={pillState === 'connected' ? 'checkCircle' : 'info'}
                       size={17}
                     />
                   )}
