@@ -183,7 +183,7 @@ export function FreeGamesPage({
                   All stores
                   <span className="chip-count">{countFor('all')}</span>
                 </button>
-                {STORE_IDS.map((store) => (
+                {STORE_IDS.filter((store) => state.settings.stores[store]).map((store) => (
                   <button
                     key={store}
                     type="button"

@@ -28,12 +28,13 @@ export function createSafeStorageCipher(): VaultCipher {
     : process.platform === 'darwin'
       ? 'macOS Keychain'
       : 'System keyring';
+  const accountTerm = process.platform === 'win32' ? 'Windows users' : 'OS users';
 
   return {
     persistent: available,
     label,
     detail: available
-      ? 'Settings, claim history and sign-in snapshots are encrypted for this user account. Other Windows users cannot read them.'
+      ? `Settings, claim history and sign-in snapshots are encrypted for this user account. Other ${accountTerm} cannot read them.`
       : 'No secure system encryption is available. Nothing is written to disk and changes are lost when the app closes.',
     encrypt(plain: string): string {
       if (!isAvailable()) throw new Error('Secure storage is not available.');

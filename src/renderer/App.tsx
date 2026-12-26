@@ -49,7 +49,9 @@ function NavItem({ icon, label, active, badge, dot, onClick }: NavItemProps) {
       {badge !== undefined && badge > 0 ? (
         <span className="nav-badge">{badge > 99 ? '99+' : badge}</span>
       ) : null}
-      {dot ? <span className="nav-dot" title="A store needs sign-in" /> : null}
+      {dot ? (
+        <span className="nav-dot" title="A store needs sign-in" role="img" aria-label="A store needs sign-in" />
+      ) : null}
     </button>
   );
 }
@@ -81,6 +83,31 @@ interface ConfirmDialogProps {
 }
 
 function ConfirmDialog({ clearing, onCancel, onConfirm }: ConfirmDialogProps) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || !cardRef.current) return;
+      const focusable = Array.from(
+        cardRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
     <div
       className="modal-backdrop"
@@ -90,6 +117,7 @@ function ConfirmDialog({ clearing, onCancel, onConfirm }: ConfirmDialogProps) {
       }}
     >
       <div
+        ref={cardRef}
         className="modal-card"
         role="dialog"
         aria-modal="true"

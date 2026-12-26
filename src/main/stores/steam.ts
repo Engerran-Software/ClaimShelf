@@ -378,5 +378,3 @@ export const steamAdapter: StoreAdapter = {
     }
   },
 };
-
-export { isoOrUndefined };
