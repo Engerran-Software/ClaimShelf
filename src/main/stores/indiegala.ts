@@ -5,7 +5,12 @@ import { plainText, request } from './util';
 
 export const INDIEGALA_FREEBIES_URL = 'https://freebies.indiegala.com/';
 const PRODUCT_ID_RE = /\/imgs\/devs\/freebies\/products\/([0-9a-f-]{36})\//i;
-const CSRF_TOKEN_RE = /<input[^>]*name=["']csrfmiddlewaretoken["'][^>]*value=["']([^"']+)["'][^>]*>/i;
+
+export function parseIndieGalaCsrfToken(html: string): string {
+  const root = parse(html);
+  const input = root.querySelector('input[name="csrfmiddlewaretoken"]');
+  return input?.getAttribute('value')?.trim() ?? '';
+}
 
 export function extractIndieGalaProductId(source: string): string | null {
   const match = PRODUCT_ID_RE.exec(source);
@@ -103,8 +108,18 @@ export const indieGalaAdapter: StoreAdapter = {
       return { kind: 'failed', message: 'IndieGala did not answer.' };
     }
     if (!pageResponse.ok) return { kind: 'failed', message: `IndieGala's product page answered HTTP ${pageResponse.status}.` };
+    try {
+      if (/\/login(\/|$)/i.test(new URL(pageResponse.url).pathname)) {
+        return { kind: 'signed_out', message: 'IndieGala is not signed in.' };
+      }
+    } catch {
+      // Unusual final URL is handled by the HTML checks below.
+    }
     const html = await pageResponse.text();
-    const csrfToken = CSRF_TOKEN_RE.exec(html)?.[1] ?? '';
+    if (parseIndieGalaLogin(html) === 'signed_out') {
+      return { kind: 'signed_out', message: 'IndieGala is not signed in.' };
+    }
+    const csrfToken = parseIndieGalaCsrfToken(html);
     if (!csrfToken) return { kind: 'failed', message: "IndieGala's product page has changed." };
     const productId = extractIndieGalaProductId(html) ?? game.claimId;
 
@@ -118,7 +133,6 @@ export const indieGalaAdapter: StoreAdapter = {
         method: 'POST',
         headers: {
           Accept: 'application/json, text/plain, */*',
-          'Content-Type': 'application/json',
           'X-CSRFToken': csrfToken,
           'X-CSRF-Token': csrfToken,
           'X-Requested-With': 'XMLHttpRequest',
