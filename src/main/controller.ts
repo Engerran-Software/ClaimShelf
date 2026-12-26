@@ -88,6 +88,7 @@ export class AppController {
   private runPromise: Promise<void> | null = null;
   private manualPromise: Promise<ClaimGameResult> | null = null;
   private listingPromise: Promise<void> | null = null;
+  private activeClaimAbort: AbortController | null = null;
 
   private saveTimer: NodeJS.Timeout | null = null;
   private saveError: string | undefined;
@@ -192,6 +193,10 @@ export class AppController {
     if (this.loginWindow && !this.loginWindow.isDestroyed()) this.loginWindow.destroy();
     this.loginWindow = null;
     this.loginWindowStore = null;
+    if (this.activeClaimAbort) {
+      this.activeClaimAbort.abort();
+      this.activeClaimAbort = null;
+    }
     try {
       await this.sessions.snapshotAll();
     } catch {
@@ -452,11 +457,15 @@ export class AppController {
 
   private async executeClaim(game: Game, callbacks: ClaimCallbacks): Promise<ClaimOutcome> {
     let outcome: ClaimOutcome;
+    const abort = game.store === 'epic' ? new AbortController() : null;
+    if (abort) this.activeClaimAbort = abort;
     try {
-      if (game.store === 'epic') outcome = await claimEpicInWindow(game, this.sessions, callbacks);
+      if (game.store === 'epic') outcome = await claimEpicInWindow(game, this.sessions, callbacks, abort?.signal);
       else outcome = await STORE_ADAPTERS[game.store].claim(game, this.ctxFor(game.store));
     } catch (error) {
       outcome = { kind: 'failed', message: friendlyError(error) };
+    } finally {
+      if (abort && this.activeClaimAbort === abort) this.activeClaimAbort = null;
     }
     await this.sessions.snapshot(game.store).catch(() => undefined);
     return outcome;
