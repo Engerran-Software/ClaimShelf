@@ -101,6 +101,15 @@ describe('format helpers', () => {
     expect(formatCountdown(now + 20_000, now)).toBe('in 20 s');
     expect(formatCountdown(now + (2 * 60 + 59.6) * 60_000, now)).toBe('in 3h');
     expect(formatCountdown(now + (23 * 60 + 59.6) * 60_000, now)).toBe('in 1d');
+    expect(formatCountdown(now + 59_400, now)).toBe('in 59 s');
+    expect(formatCountdown(now + 59_600, now)).toBe('in 1 min');
+    expect(formatCountdown(now + 59_999, now)).toBe('in 1 min');
+    expect(formatCountdown(now + 60_000, now)).toBe('in 1 min');
+    expect(formatCountdown(now + 59.4 * 60_000, now)).toBe('in 59 min');
+    expect(formatCountdown(now + 59.6 * 60_000, now)).toBe('in 1h');
+    expect(formatCountdown(now + 3_600_000 - 1, now)).toBe('in 1h');
+    expect(formatCountdown(now + 3_600_000, now)).toBe('in 1h');
+    expect(formatCountdown(now, now)).toBe('Due now');
     expect(formatCountdown(null, now)).toBe('Not scheduled');
   });
 });

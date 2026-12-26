@@ -54,8 +54,12 @@ export function formatCountdown(targetMs: number | null, now: number): string {
   if (targetMs === null) return 'Not scheduled';
   const left = targetMs - now;
   if (left <= 0) return 'Due now';
-  if (left < 60_000) return `in ${Math.max(1, Math.round(left / 1000))} s`;
-  if (left < HOUR) return `in ${Math.round(left / 60_000)} min`;
+  // Pick the unit from the rounded value so a value that rounds up to the next
+  // unit (59.6 s, 59.6 min) is shown in that unit instead of "60 s" or "60 min".
+  const seconds = Math.max(1, Math.round(left / 1000));
+  if (seconds < 60) return `in ${seconds} s`;
+  const totalMinutes = Math.round(left / 60_000);
+  if (totalMinutes < 60) return `in ${totalMinutes} min`;
   let days = Math.floor(left / DAY);
   let hours = Math.floor((left % DAY) / HOUR);
   if (days > 0) return hours > 0 ? `in ${days}d ${hours}h` : `in ${days}d`;
