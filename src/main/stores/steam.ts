@@ -236,7 +236,7 @@ export const steamAdapter: StoreAdapter = {
     const games = await mapLimit(candidates, 3, async (row): Promise<Game | null> => {
       const ownedByApp = owned?.apps.has(row.appId) === true;
       let rating: number | null | undefined;
-      if (minRating !== null) rating = await fetchSteamRating(ctx, row.appId);
+      if (minRating !== null && !ownedByApp) rating = await fetchSteamRating(ctx, row.appId);
 
       let claimId: string | undefined;
       let endsAt: string | undefined;
@@ -312,6 +312,15 @@ export const steamAdapter: StoreAdapter = {
       return { kind: 'failed', message: 'Steam did not answer.' };
     }
     if (!pageResponse.ok) return { kind: 'failed', message: `Steam answered HTTP ${pageResponse.status}.` };
+    try {
+      const pagePath = new URL(pageResponse.url).pathname;
+      if (pagePath.startsWith('/login')) return { kind: 'signed_out', message: 'Steam is not signed in.' };
+      if (pagePath.startsWith('/agecheck')) {
+        return { kind: 'failed', message: 'Steam asked for an age check before showing this game.' };
+      }
+    } catch {
+      // Unusual final URL is handled by the page parser below.
+    }
     const page = parseSteamStorePage(await pageResponse.text());
     if (!page || page.claimId !== claimId) {
       return { kind: 'failed', message: 'The free offer is no longer on this Steam page.' };
@@ -349,20 +358,34 @@ export const steamAdapter: StoreAdapter = {
     }
 
     const text = await response.text();
-    let parsed: Record<string, unknown> | null = null;
+    let json: unknown;
+    let isJson = false;
     try {
-      const json: unknown = JSON.parse(text);
-      parsed = json && typeof json === 'object' && !Array.isArray(json) ? (json as Record<string, unknown>) : null;
+      json = JSON.parse(text);
+      isJson = true;
     } catch {
-      parsed = null;
+      isJson = false;
     }
-    const resultCode = parsed?.purchaseresultdetail ?? parsed?.success;
+    const parsed = isJson && json && typeof json === 'object' && !Array.isArray(json)
+      ? (json as Record<string, unknown>)
+      : null;
+    const detail = parsed?.purchaseresultdetail;
+    const success = parsed?.success;
+    const resultCode = detail ?? success;
     if (resultCode === 9 || resultCode === '9') {
       return { kind: 'already_claimed', message: 'This game is already in your Steam library.' };
     }
     if (response.status === 403) return { kind: 'failed', message: 'Steam refused the claim request (HTTP 403).' };
-    if (response.ok) return { kind: 'claimed' };
-    return { kind: 'failed', message: `Steam answered HTTP ${response.status}.` };
+    if (!response.ok) return { kind: 'failed', message: `Steam answered HTTP ${response.status}.` };
+    if (!isJson) {
+      return { kind: 'failed', message: "Steam's claim answer could not be read." };
+    }
+    if (Array.isArray(json) && json.length === 0) return { kind: 'claimed' };
+    if (detail === 0 || detail === '0') return { kind: 'claimed' };
+    if (detail === undefined && (success === 1 || success === '1' || success === true)) {
+      return { kind: 'claimed' };
+    }
+    return { kind: 'failed', message: 'Steam did not confirm the claim.' };
   },
 
   async checkLogin(ctx: StoreContext): Promise<{ login: StoreLogin; note?: string }> {
