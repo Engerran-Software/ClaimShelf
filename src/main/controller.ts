@@ -795,9 +795,10 @@ export class AppController {
       previous.frequency !== next.frequency ||
       previous.dailyHour !== next.dailyHour;
     const storeTurnedOn = STORE_IDS.some((store) => next.stores[store] && !previous.stores[store]);
+    const steamRatingChanged = previous.steamMinRating !== next.steamMinRating && next.stores.steam;
 
     this.markDirty();
-    if (storeTurnedOn) this.refreshListings();
+    if (storeTurnedOn || steamRatingChanged) this.refreshListings();
     if (scheduleChanged) this.reschedule();
     else this.push();
     await this.persistNow();
