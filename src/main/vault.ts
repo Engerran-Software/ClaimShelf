@@ -300,4 +300,18 @@ export class Vault {
     this.queue = next.catch(() => undefined);
     return next;
   }
+
+  async clearBackups(): Promise<void> {
+    const dir = path.dirname(this.filePath);
+    const prefix = `${path.basename(this.filePath)}.unreadable-`;
+    let entries: string[];
+    try {
+      entries = await fs.readdir(dir);
+    } catch {
+      return;
+    }
+    await Promise.all(entries
+      .filter((name) => name.startsWith(prefix))
+      .map((name) => fs.rm(path.join(dir, name), { force: true }).catch(() => undefined)));
+  }
 }

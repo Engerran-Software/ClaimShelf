@@ -150,6 +150,9 @@ describe('vault', () => {
     expect(loaded.data).toEqual(defaultVaultData());
     const files = await fs.readdir(dir);
     expect(files.some((name) => name.startsWith('vault.bin.unreadable-'))).toBe(true);
+    await vault.clearBackups();
+    const afterClear = await fs.readdir(dir);
+    expect(afterClear.some((name) => name.startsWith('vault.bin.unreadable-'))).toBe(false);
     await fs.rm(dir, { recursive: true, force: true });
   });
 

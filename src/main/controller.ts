@@ -1068,6 +1068,7 @@ export class AppController {
     this.nextAtMs = null;
     this.pendingStartup = true;
     await this.sessions.clearAll();
+    await this.options.vault.clearBackups();
     const previousAutoStart = this.data.settings.startWithWindows;
     this.data = defaultVaultData();
     this.run = { status: 'idle' };
