@@ -202,9 +202,37 @@ export function App() {
   }, [pushToast]);
 
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
+    if (page === 'claimed') return;
+    const intervalMs = page === 'overview' ? 1000 : 30_000;
+    let id: number | null = null;
+
+    const start = () => {
+      if (id !== null || document.hidden) return;
+      id = window.setInterval(() => setNow(Date.now()), intervalMs);
+    };
+    const stop = () => {
+      if (id !== null) {
+        window.clearInterval(id);
+        id = null;
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        stop();
+      } else {
+        setNow(Date.now());
+        start();
+      }
+    };
+
+    setNow(Date.now());
+    start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [page]);
 
   useEffect(() => {
     if (!confirmClear) return;
