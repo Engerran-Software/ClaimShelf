@@ -12,6 +12,7 @@ import {
 import { gogAdapter, parseGogGiveaway } from '../src/main/stores/gog';
 import {
   parseIndieGalaClaimResponse,
+  parseIndieGalaCsrfToken,
   parseIndieGalaFreebies,
   parseIndieGalaLogin,
   indieGalaAdapter,
@@ -332,5 +333,21 @@ describe('IndieGala', () => {
     claimResponse = new Response('{"status":"login"}', { status: 200 });
     expect((await indieGalaAdapter.claim(game, ctx)).kind).toBe('signed_out');
     expect(parseIndieGalaClaimResponse({ status: '???' }).kind).toBe('failed');
+  });
+
+  it('extracts CSRF token regardless of attribute order and detects login redirects', async () => {
+    expect(parseIndieGalaCsrfToken('<input type="hidden" value="revtok" name="csrfmiddlewaretoken"/>')).toBe('revtok');
+    expect(parseIndieGalaCsrfToken('<input name="csrfmiddlewaretoken" value="fwdtok" type="hidden">')).toBe('fwdtok');
+
+    const game: Game = { id: 'indiegala:my-darkest-witch', store: 'indiegala', title: 'My Darkest Witch', url: 'https://freebies.indiegala.com/my-darkest-witch', upcoming: false, claimId: '9303ce41-bad2-40e2-8b3f-728d85fcb2dc' };
+    const ctx = {
+      now: NOW,
+      fetch: async () => {
+        const res = new Response('<html></html>', { status: 200 });
+        Object.defineProperty(res, 'url', { value: 'https://www.indiegala.com/login' });
+        return res;
+      },
+    };
+    expect((await indieGalaAdapter.claim(game, ctx)).kind).toBe('signed_out');
   });
 });
