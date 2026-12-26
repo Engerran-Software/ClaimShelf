@@ -231,7 +231,8 @@ export function App() {
 
   useEffect(() => {
     if (page === 'claimed') return;
-    const intervalMs = page === 'overview' ? 1000 : 30_000;
+    // Settings shows a seconds countdown too, so it keeps the 1-second tick.
+    const intervalMs = page === 'overview' || page === 'settings' ? 1000 : 30_000;
     let id: number | null = null;
 
     const start = () => {
