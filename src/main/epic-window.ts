@@ -36,7 +36,9 @@ export function claimEpicInWindow(
   game: Game,
   sessions: StoreSessions,
   callbacks: EpicClaimCallbacks,
+  signal?: AbortSignal,
 ): Promise<ClaimOutcome> {
+  if (signal?.aborted) return Promise.resolve({ kind: 'failed', message: 'The claim was cancelled.' });
   if (game.upcoming) return Promise.resolve({ kind: 'failed', message: 'This game is not free yet.' });
   if (!isStoreUrl(game.url, 'epic')) {
     return Promise.resolve({ kind: 'failed', message: 'This Epic game has no valid store address.' });
@@ -76,20 +78,37 @@ export function claimEpicInWindow(
   let timeout: NodeJS.Timeout | null = null;
 
   return new Promise<ClaimOutcome>((resolve) => {
+    const onAbort = (): void => {
+      settle({ kind: 'failed', message: 'ClaimShelf closed before the Epic claim finished.' });
+    };
+
     const settle = (outcome: ClaimOutcome): void => {
       if (settled) return;
       settled = true;
       if (timeout) clearTimeout(timeout);
+      if (signal) signal.removeEventListener('abort', onAbort);
       ipcMain.removeListener('claim:event', onClaimEvent);
       sessions.unregisterWindow(webContentsId);
       resolve(outcome);
       if (!win.isDestroyed()) {
-        const closing = win;
-        windowSetTimeout(() => {
-          if (!closing.isDestroyed()) closing.destroy();
-        }, 80);
+        if (signal?.aborted) {
+          win.destroy();
+        } else {
+          const closing = win;
+          windowSetTimeout(() => {
+            if (!closing.isDestroyed()) closing.destroy();
+          }, 80);
+        }
       }
     };
+
+    if (signal) {
+      if (signal.aborted) {
+        onAbort();
+        return;
+      }
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
 
     const onClaimEvent = (event: Electron.IpcMainEvent, payload: unknown): void => {
       if (settled || event.sender.id !== webContentsId) return;
