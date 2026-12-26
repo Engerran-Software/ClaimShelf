@@ -83,6 +83,34 @@ describe('Epic feed', () => {
     expect(parseEpicFeed(payload, NOW)).toHaveLength(1);
   });
 
+  it('keeps upcoming free games even when their current discountPrice is non-zero', () => {
+    const payload = {
+      data: {
+        Catalog: {
+          searchStore: {
+            elements: [
+              epicElement({
+                title: 'Future Free Game',
+                id: 'offer-upcoming',
+                productSlug: 'future-free-game',
+                catalogNs: { mappings: [] },
+                price: { totalPrice: { discountPrice: 1999, originalPrice: 1999 } },
+                promotions: {
+                  upcomingPromotionalOffers: [
+                    { promotionalOffers: [{ startDate: '2026-12-21T16:00:00.000Z', endDate: '2026-12-28T16:00:00.000Z', discountSetting: { discountPercentage: 0 } }] },
+                  ],
+                },
+              }),
+            ],
+          },
+        },
+      },
+    };
+    const games = parseEpicFeed(payload, NOW);
+    expect(games).toHaveLength(1);
+    expect(games[0]).toMatchObject({ title: 'Future Free Game', upcoming: true });
+  });
+
   it('throws a clear error for a changed payload', () => {
     expect(() => parseEpicFeed({ data: {} }, NOW)).toThrow(/unexpected format/i);
   });

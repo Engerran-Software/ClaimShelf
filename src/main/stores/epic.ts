@@ -128,8 +128,6 @@ export function parseEpicFeed(payload: unknown, now: Date = new Date()): Game[] 
     if (!element) continue;
     const title = typeof element.title === 'string' ? element.title.trim() : '';
     if (!title || currentTitles.has(title)) continue;
-    const price = asRecord(asRecord(element.price)?.totalPrice);
-    if (!price || price.discountPrice !== 0) continue;
     const promotions = asRecord(element.promotions);
     const next = readWindow(promotions?.upcomingPromotionalOffers, now, 'upcoming');
     if (!next) continue;
