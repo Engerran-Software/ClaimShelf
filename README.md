@@ -191,6 +191,7 @@ tests/          Vitest tests for store parsing/validation, Epic order totals, pr
 
 - Questions, ideas, and feature requests: [GitHub Discussions](https://github.com/Engerran-Software/ClaimShelf/discussions)
 - Bug reports: [GitHub Issues](https://github.com/Engerran-Software/ClaimShelf/issues)
+- Chat and help from other users: [Engerran's Software Discord](https://discord.gg/JHrJy6KCzk)
 
 ## Credits and license
 
