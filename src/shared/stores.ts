@@ -115,5 +115,5 @@ export function countGameState(games: readonly Game[], state: Pick<AppState, 'cl
  * A claim is useful only for a listed, current, unclaimed game from an enabled store.
  */
 export function canClaimGame(game: Game, state: Pick<AppState, 'settings' | 'claimedKeys'>): boolean {
-  return !game.upcoming && !game.unavailable && state.settings.stores[game.store] && !isInLibrary(game, state);
+  return !game.upcoming && !game.unavailable && !game.notFree && state.settings.stores[game.store] && !isInLibrary(game, state);
 }

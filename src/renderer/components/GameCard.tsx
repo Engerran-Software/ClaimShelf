@@ -37,14 +37,16 @@ export function GameCard({
   const remaining = endMs - now;
   const urgent =
     !game.upcoming && !inLibrary && Number.isFinite(endMs) && remaining > 0 && remaining < 86_400_000;
-  const skipped = Boolean(game.skipped && game.skipReason) && !inLibrary && !game.upcoming;
+  const skipped = Boolean(game.skipped && game.skipReason) && !inLibrary && !game.upcoming && !game.notFree;
   const badge = inLibrary
     ? { text: 'In library', tone: 'owned' }
     : game.upcoming
       ? { text: 'Coming soon', tone: 'soon' }
       : game.unavailable
         ? { text: 'Unavailable', tone: 'muted' }
-        : { text: 'Free', tone: 'free' };
+        : game.notFree
+          ? { text: 'No longer free', tone: 'muted' }
+          : { text: 'Free', tone: 'free' };
 
   const timeLabel = game.upcoming
     ? formatStartsAt(game.startAt)
@@ -124,6 +126,14 @@ export function GameCard({
           ) : game.unavailable ? (
             <>
               <span className="game-note">Unavailable for this account</span>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onOpen(game.id)}>
+                Store page
+                <Icon name="external" size={14} />
+              </button>
+            </>
+          ) : game.notFree ? (
+            <>
+              <span className="game-note">No longer free</span>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => onOpen(game.id)}>
                 Store page
                 <Icon name="external" size={14} />

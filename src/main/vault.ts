@@ -122,6 +122,7 @@ function normalizeGame(value: unknown): Game | null {
   if (typeof game.rating === 'number' || game.rating === null) result.rating = game.rating;
   if (game.inLibrary === true) result.inLibrary = true;
   if (game.unavailable === true) result.unavailable = true;
+  if (game.notFree === true) result.notFree = true;
   if (game.skipped === true) result.skipped = true;
   if (typeof game.skipReason === 'string') result.skipReason = game.skipReason.slice(0, 120);
   return result;

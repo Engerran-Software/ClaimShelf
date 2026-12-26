@@ -5,6 +5,7 @@ import path from 'node:path';
 import { computeNextRunAt, CATCH_UP_DELAY_MS, FIRST_RUN_DELAY_MS, STARTUP_DELAY_MS } from '../src/shared/schedule';
 import { claimsToCsv } from '../src/shared/csv';
 import { defaultSettings, normalizeSettings, type ClaimRecord, type Settings } from '../src/shared/types';
+import { canClaimGame } from '../src/shared/stores';
 import { defaultVaultData, normalizeVaultData, Vault, type VaultCipher } from '../src/main/vault';
 import { formatCountdown, formatEndsAt } from '../src/shared/format';
 
@@ -182,5 +183,31 @@ describe('vault', () => {
     expect(normalized.sessions.steam?.cookies).toHaveLength(1);
     expect(Object.keys(normalized.sessions.steam?.localStorage ?? {})).toEqual(['https://ok.example']);
     await fs.rm(dir, { recursive: true, force: true });
+  });
+});
+
+describe('notFree state', () => {
+  it('excludes notFree games from canClaimGame and preserves the flag in vault normalization', () => {
+    const base = { settings: defaultSettings(), claimedKeys: [] as string[] };
+    expect(canClaimGame({
+      id: 'epic:p/paid-now',
+      store: 'epic',
+      title: 'Paid Now',
+      url: 'https://store.epicgames.com/en-US/p/paid-now',
+      upcoming: false,
+      notFree: true,
+    }, base)).toBe(false);
+
+    const normalized = normalizeVaultData({
+      games: [{
+        id: 'epic:p/paid-now',
+        store: 'epic',
+        title: 'Paid Now',
+        url: 'https://store.epicgames.com/en-US/p/paid-now',
+        upcoming: false,
+        notFree: true,
+      }],
+    });
+    expect(normalized.games[0]?.notFree).toBe(true);
   });
 });

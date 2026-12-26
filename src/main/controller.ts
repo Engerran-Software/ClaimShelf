@@ -312,6 +312,7 @@ export class AppController {
       if (typeof game.rating === 'number' || game.rating === null) clean.rating = game.rating;
       if (game.inLibrary === true) clean.inLibrary = true;
       if (game.unavailable === true) clean.unavailable = true;
+      if (game.notFree === true) clean.notFree = true;
       if (game.skipped === true) clean.skipped = true;
       if (game.skipReason) clean.skipReason = game.skipReason.slice(0, 120);
       result.push(clean);
@@ -441,8 +442,7 @@ export class AppController {
         if (game.store === 'epic') this.applyLogin('epic', 'connected');
         break;
       case 'not_free':
-        game.skipped = true;
-        game.skipReason = 'No longer free';
+        game.notFree = true;
         if (game.store === 'epic') this.applyLogin('epic', 'connected');
         break;
       case 'failed':
@@ -506,6 +506,7 @@ export class AppController {
     const current = this.data.games.filter((game) =>
       !game.upcoming &&
       !game.unavailable &&
+      !game.notFree &&
       !game.skipped &&
       this.data.settings.stores[game.store] &&
       !isInLibrary(game, this.data),
@@ -684,6 +685,9 @@ export class AppController {
     if (game.upcoming) return { ok: false, kind: 'not_available', message: 'This game is not free yet.' };
     if (game.unavailable) {
       return { ok: false, kind: 'unavailable', message: 'Epic says this game is not available for this account or region.' };
+    }
+    if (game.notFree) {
+      return { ok: false, kind: 'not_free', message: 'This game is no longer free. Nothing was ordered.' };
     }
     if (isInLibrary(game, this.data)) {
       return { ok: true, kind: 'already_claimed', message: `${game.title} is already in your library.` };
