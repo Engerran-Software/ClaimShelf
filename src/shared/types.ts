@@ -25,6 +25,8 @@ export interface Game {
   inLibrary?: boolean;
   /** The store says this giveaway is unavailable for this account or region. */
   unavailable?: boolean;
+  /** The store reported that this offer is no longer free. */
+  notFree?: boolean;
   /** A skip rule matched this game. It stays visible and can still be claimed by hand. */
   skipped?: boolean;
   skipReason?: string;
