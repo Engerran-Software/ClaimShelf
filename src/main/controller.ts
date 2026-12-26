@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, shell, type WebContents } from 'electron';
+import { app, BrowserWindow, dialog, nativeTheme, shell, type WebContents } from 'electron';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -175,6 +175,7 @@ export class AppController {
   async start(): Promise<void> {
     if (this.started) return;
     this.started = true;
+    nativeTheme.themeSource = this.data.settings.theme;
     await this.sessions.restoreAll();
     this.reschedule(Date.now(), true);
     void this.refreshLogins();
@@ -785,6 +786,7 @@ export class AppController {
     }
 
     if (previous.startWithWindows !== next.startWithWindows) this.applyAutoStart(next.startWithWindows);
+    if (previous.theme !== next.theme) nativeTheme.themeSource = next.theme;
 
     const startupScheduleTurnedOn =
       next.frequency === 'startup' && next.autoClaim && (previous.frequency !== 'startup' || !previous.autoClaim);
@@ -1070,6 +1072,7 @@ export class AppController {
     await this.sessions.clearAll();
     const previousAutoStart = this.data.settings.startWithWindows;
     this.data = defaultVaultData();
+    nativeTheme.themeSource = this.data.settings.theme;
     this.run = { status: 'idle' };
     this.feedErrors = {};
     this.listLoading = false;

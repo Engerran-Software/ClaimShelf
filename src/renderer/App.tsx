@@ -4,6 +4,7 @@ import type { ClaimShelfApi, ToastMessage } from '../shared/api';
 import { STORE_META, canClaimGame } from '../shared/stores';
 import { friendlyError } from '../shared/format';
 import { getApi } from './api';
+import { applyTheme, nextToggledTheme, resolveTheme, systemPrefersDark } from './theme';
 import type { PageId } from './nav';
 import { Icon, type IconName } from './components/Icon';
 import { LogoMark } from './components/LogoMark';
@@ -143,6 +144,7 @@ export function App() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [osDark, setOsDark] = useState(() => systemPrefersDark());
 
   const apiRef = useRef<ClaimShelfApi | null>(null);
   const stateRef = useRef<AppState | null>(null);
@@ -205,6 +207,19 @@ export function App() {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (event: MediaQueryListEvent) => setOsDark(event.matches);
+    setOsDark(media.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!state) return;
+    applyTheme(state.settings.theme);
+  }, [state?.settings.theme]);
 
   useEffect(() => {
     if (!confirmClear) return;
@@ -453,6 +468,44 @@ export function App() {
         <div className="sidebar-foot">
           <button
             type="button"
+            className="theme-chip"
+            onClick={() => {
+              const next = nextToggledTheme(state.settings.theme, osDark);
+              applyTheme(next);
+              void updateSettings({ theme: next });
+            }}
+            aria-label={
+              resolveTheme(state.settings.theme, osDark) === 'dark'
+                ? 'Switch to day mode'
+                : 'Switch to night mode'
+            }
+            title={
+              state.settings.theme === 'system'
+                ? `Following system (${resolveTheme(state.settings.theme, osDark) === 'dark' ? 'Night' : 'Day'})`
+                : `Pinned to ${state.settings.theme === 'dark' ? 'Night' : 'Day'} mode`
+            }
+          >
+            <span className="theme-chip-icon">
+              <Icon
+                name={resolveTheme(state.settings.theme, osDark) === 'dark' ? 'moon' : 'sun'}
+                size={16}
+              />
+            </span>
+            <span className="theme-chip-text">
+              <strong>
+                {resolveTheme(state.settings.theme, osDark) === 'dark' ? 'Night mode' : 'Day mode'}
+              </strong>
+              <span>
+                {state.settings.theme === 'system'
+                  ? 'Auto (System)'
+                  : resolveTheme(state.settings.theme, osDark) === 'dark'
+                    ? 'Switch to Day'
+                    : 'Switch to Night'}
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
             className={`vault-chip${state.security.persistent ? '' : ' is-warning'}`}
             onClick={() => setPage('settings')}
             title="Open data and privacy settings"
@@ -545,6 +598,7 @@ export function App() {
             <SettingsPage
               state={state}
               now={now}
+              osDark={osDark}
               onUpdateSettings={(patch) => void updateSettings(patch)}
               onOpenFolder={() => void handleOpenFolder()}
               onRequestClear={() => setConfirmClear(true)}

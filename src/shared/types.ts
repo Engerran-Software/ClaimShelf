@@ -6,6 +6,8 @@ export type StoreLogin = 'connected' | 'signed_out' | 'unknown';
 
 export type Frequency = 'startup' | 'hourly' | 'sixHours' | 'twelveHours' | 'daily';
 
+export type ThemeMode = 'system' | 'light' | 'dark';
+
 export interface Game {
   /** Stable key, for example "steam:5711280". */
   id: string;
@@ -48,6 +50,7 @@ export interface Settings {
   notifyNewGames: boolean;
   startWithWindows: boolean;
   closeToTray: boolean;
+  theme: ThemeMode;
   steamMinRating: number | null;
   stores: Record<StoreId, boolean>;
 }
@@ -131,6 +134,14 @@ export const FREQUENCY_LABELS: Record<Frequency, string> = {
 
 export const FREQUENCY_VALUES: Frequency[] = ['startup', 'hourly', 'sixHours', 'twelveHours', 'daily'];
 
+export const THEME_VALUES: ThemeMode[] = ['system', 'light', 'dark'];
+
+export const THEME_LABELS: Record<ThemeMode, string> = {
+  system: 'System',
+  light: 'Day',
+  dark: 'Night',
+};
+
 export const STEAM_RATING_OPTIONS: { value: number | null; label: string }[] = [
   { value: null, label: 'Any review score' },
   { value: 40, label: '40% positive or higher' },
@@ -150,6 +161,7 @@ export function defaultSettings(): Settings {
     notifyNewGames: true,
     startWithWindows: false,
     closeToTray: true,
+    theme: 'system',
     steamMinRating: null,
     stores: { epic: true, steam: true, gog: true, indiegala: true },
   };
@@ -172,6 +184,10 @@ export function isFrequency(value: unknown): value is Frequency {
   return typeof value === 'string' && (FREQUENCY_VALUES as readonly string[]).includes(value);
 }
 
+export function isThemeMode(value: unknown): value is ThemeMode {
+  return typeof value === 'string' && (THEME_VALUES as readonly string[]).includes(value);
+}
+
 /**
  * Accept only known setting names and valid values. Unknown input is ignored.
  */
@@ -189,6 +205,7 @@ export function normalizeSettings(value: unknown, base: Settings = defaultSettin
   if (typeof patch.notifyNewGames === 'boolean') next.notifyNewGames = patch.notifyNewGames;
   if (typeof patch.startWithWindows === 'boolean') next.startWithWindows = patch.startWithWindows;
   if (typeof patch.closeToTray === 'boolean') next.closeToTray = patch.closeToTray;
+  if (isThemeMode(patch.theme)) next.theme = patch.theme;
   if (patch.steamMinRating === null) next.steamMinRating = null;
   else if (typeof patch.steamMinRating === 'number' && STEAM_RATING_OPTIONS.some((option) => option.value === patch.steamMinRating)) {
     next.steamMinRating = patch.steamMinRating;
