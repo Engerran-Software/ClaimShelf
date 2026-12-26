@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { ClaimShelfApi, ToastMessage } from '../shared/api';
 import type { AppState, StoreId } from '../shared/types';
+import type { UpdateState } from '../shared/update';
 
 const api: ClaimShelfApi = {
   getState: () => ipcRenderer.invoke('state:get'),
@@ -14,6 +15,11 @@ const api: ClaimShelfApi = {
     ipcRenderer.on('toast', listener);
     return () => ipcRenderer.removeListener('toast', listener);
   },
+  onUpdate(callback: (state: UpdateState) => void) {
+    const listener = (_event: Electron.IpcRendererEvent, state: UpdateState) => callback(state);
+    ipcRenderer.on('update:changed', listener);
+    return () => ipcRenderer.removeListener('update:changed', listener);
+  },
   updateSettings: (patch: Record<string, unknown>) => ipcRenderer.invoke('settings:update', patch),
   runNow: () => ipcRenderer.invoke('run:now'),
   claimGame: (gameId: string) => ipcRenderer.invoke('claim:game', gameId),
@@ -23,6 +29,10 @@ const api: ClaimShelfApi = {
   exportCsv: () => ipcRenderer.invoke('app:export-csv'),
   openDataFolder: () => ipcRenderer.invoke('app:open-data-folder'),
   clearAllData: () => ipcRenderer.invoke('settings:clear-all'),
+  getUpdateState: () => ipcRenderer.invoke('update:get'),
+  checkForUpdates: () => ipcRenderer.invoke('update:check'),
+  restartToInstall: () => ipcRenderer.invoke('update:restart'),
+  openExternal: (url: string) => ipcRenderer.invoke('app:open-external', url),
 };
 
 contextBridge.exposeInMainWorld('claimShelf', api);

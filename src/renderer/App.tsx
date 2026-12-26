@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { STORE_IDS, type AppState, type Game, type StoreId } from '../shared/types';
 import type { ClaimShelfApi, ToastMessage } from '../shared/api';
+import { DISCORD_URL, initialUpdateState, type UpdateState } from '../shared/update';
 import { STORE_META, canClaimGame } from '../shared/stores';
 import { friendlyError } from '../shared/format';
 import { getApi } from './api';
@@ -170,6 +171,8 @@ export function App() {
   const [exporting, setExporting] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [update, setUpdate] = useState<UpdateState | null>(null);
+  const [restartingUpdate, setRestartingUpdate] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   const apiRef = useRef<ClaimShelfApi | null>(null);
@@ -202,6 +205,7 @@ export function App() {
     let alive = true;
     let offState: (() => void) | undefined;
     let offToast: (() => void) | undefined;
+    let offUpdate: (() => void) | undefined;
 
     (async () => {
       try {
@@ -217,6 +221,15 @@ export function App() {
         offToast = api.onToast((toast) => {
           if (alive) pushToast(toast.kind, toast.message);
         });
+        offUpdate = api.onUpdate((next) => {
+          if (alive) setUpdate(next);
+        });
+        try {
+          const firstUpdate = await api.getUpdateState();
+          if (alive) setUpdate(firstUpdate);
+        } catch {
+          // Update status is optional. The rest of the app still works if it cannot be read.
+        }
       } catch (error) {
         if (alive) setLoadError(friendlyError(error));
       }
@@ -226,6 +239,7 @@ export function App() {
       alive = false;
       offState?.();
       offToast?.();
+      offUpdate?.();
     };
   }, [pushToast]);
 
@@ -406,6 +420,50 @@ export function App() {
     }
   }, [pushToast]);
 
+  const handleOpenExternal = useCallback(async (url: string) => {
+    const api = apiRef.current;
+    if (!api) return;
+    try {
+      await api.openExternal(url);
+    } catch (error) {
+      pushToast('error', friendlyError(error));
+    }
+  }, [pushToast]);
+
+  const handleCheckUpdates = useCallback(async () => {
+    const api = apiRef.current;
+    if (!api) return;
+    try {
+      const next = await api.checkForUpdates();
+      setUpdate(next);
+      if (next.status === 'up-to-date') {
+        pushToast('success', 'You have the latest version.');
+      } else if (next.status === 'error') {
+        pushToast('error', next.message ?? 'Could not check for updates. Check your connection and try again.');
+      } else if (next.status === 'available') {
+        pushToast('info', `ClaimShelf ${next.availableVersion ?? 'update'} is available. Download the new ZIP from GitHub Releases.`);
+      }
+    } catch (error) {
+      pushToast('error', friendlyError(error));
+    }
+  }, [pushToast]);
+
+  const handleRestartToUpdate = useCallback(async () => {
+    const api = apiRef.current;
+    if (!api) return;
+    setRestartingUpdate(true);
+    try {
+      const started = await api.restartToInstall();
+      if (!started) {
+        setRestartingUpdate(false);
+        pushToast('error', 'The update could not start. Try again later.');
+      }
+    } catch (error) {
+      setRestartingUpdate(false);
+      pushToast('error', friendlyError(error));
+    }
+  }, [pushToast]);
+
   const handleClearConfirm = useCallback(async () => {
     const api = apiRef.current;
     if (!api) return;
@@ -505,6 +563,21 @@ export function App() {
               onClick={() => setPage(item.page)}
             />
           ))}
+          <div className="nav-label nav-label-gap">Community</div>
+          <button
+            type="button"
+            className="nav-item nav-item-discord"
+            onClick={() => void handleOpenExternal(DISCORD_URL)}
+            title="Join our Discord"
+          >
+            <span className="nav-icon">
+              <Icon name="discord" size={19} />
+            </span>
+            <span className="nav-text">Join our Discord</span>
+            <span className="nav-external">
+              <Icon name="external" size={13} />
+            </span>
+          </button>
         </nav>
 
         <div className="sidebar-foot">
@@ -574,6 +647,51 @@ export function App() {
             </div>
           ) : null}
 
+          {update && update.kind === 'installer' && update.status === 'ready' ? (
+            <div className="update-banner" role="status">
+              <span className="update-banner-icon">
+                <Icon name="download" size={18} />
+              </span>
+              <div className="update-banner-text">
+                <strong>Update ready - restart to install</strong>
+                <span>
+                  ClaimShelf {update.availableVersion ?? 'update'} was downloaded in the background.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => void handleRestartToUpdate()}
+                disabled={restartingUpdate}
+              >
+                {restartingUpdate ? <span className="spinner spinner-xs" /> : <Icon name="refresh" size={14} />}
+                {restartingUpdate ? 'Restarting…' : 'Restart to install'}
+              </button>
+            </div>
+          ) : null}
+
+          {update && update.kind === 'portable' && update.status === 'available' ? (
+            <div className="update-banner" role="status">
+              <span className="update-banner-icon">
+                <Icon name="download" size={18} />
+              </span>
+              <div className="update-banner-text">
+                <strong>New version available</strong>
+                <span>
+                  ClaimShelf {update.availableVersion ?? 'update'} is ready. Download the new ZIP from GitHub Releases.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => void handleOpenExternal(update.releaseUrl)}
+              >
+                <Icon name="external" size={14} />
+                View release
+              </button>
+            </div>
+          ) : null}
+
           {page === 'overview' ? (
             <OverviewPage {...pageActions} state={state} now={now} pendingGameId={pendingGameId} />
           ) : null}
@@ -602,9 +720,14 @@ export function App() {
             <SettingsPage
               state={state}
               now={now}
+              update={update ?? initialUpdateState('development', state.version)}
               onUpdateSettings={(patch) => void updateSettings(patch)}
               onOpenFolder={() => void handleOpenFolder()}
               onRequestClear={() => setConfirmClear(true)}
+              onCheckForUpdates={() => void handleCheckUpdates()}
+              onRestartToUpdate={() => void handleRestartToUpdate()}
+              onOpenExternal={(url) => void handleOpenExternal(url)}
+              restartingUpdate={restartingUpdate}
             />
           ) : null}
         </div>

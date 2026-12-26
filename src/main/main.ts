@@ -1,13 +1,34 @@
-import { app, BrowserWindow, Menu, Notification, Tray, dialog, ipcMain, nativeImage, protocol, session, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, Menu, Notification, Tray, dialog, ipcMain, nativeImage, net, protocol, session, shell, type IpcMainInvokeEvent } from 'electron';
+import { autoUpdater, type NsisUpdater } from 'electron-updater';
 import { existsSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { isStoreId, type AppState, type StoreId } from '../shared/types';
 import type { ToastMessage } from '../shared/api';
+import { isAllowedExternalUrl, LATEST_YML_URL, type UpdateState } from '../shared/update';
 import { createSafeStorageCipher } from './cipher';
 import { Vault } from './vault';
 import { AppController } from './controller';
 import { STORE_USER_AGENT } from './user-agent';
+import { detectBuildKind, UpdateService, type UpdateDriver } from './updater';
+
+function createInstallerUpdateDriver(): UpdateDriver {
+  const updater = autoUpdater as unknown as NsisUpdater;
+  // ClaimShelf is not code-signed yet. Skip the Windows publisher signature check so
+  // unsigned GitHub releases can install updates. electron-updater still downloads over
+  // HTTPS and verifies the installer against the sha512 value in latest.yml.
+  // Remove this override once ClaimShelf releases are code-signed.
+  updater.verifyUpdateCodeSignature = async () => null;
+  return updater as unknown as UpdateDriver;
+}
+
+async function fetchLatestYml(): Promise<string> {
+  const response = await net.fetch(LATEST_YML_URL, {
+    headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+  });
+  if (!response.ok) throw new Error(`The update feed returned HTTP ${response.status}.`);
+  return response.text();
+}
 
 app.setName('ClaimShelf');
 app.userAgentFallback = STORE_USER_AGENT;
@@ -27,6 +48,7 @@ if (!app.requestSingleInstanceLock()) {
   let mainWindow: BrowserWindow | null = null;
   let tray: Tray | null = null;
   let controller: AppController | null = null;
+  let updateService: UpdateService | null = null;
   let isQuitting = false;
   let quitFlushed = false;
   let quitting = false;
@@ -54,6 +76,12 @@ if (!app.requestSingleInstanceLock()) {
   function emitToast(toast: ToastMessage): void {
     if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
       mainWindow.webContents.send('toast', toast);
+    }
+  }
+
+  function emitUpdate(state: UpdateState): void {
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+      mainWindow.webContents.send('update:changed', state);
     }
   }
 
@@ -217,6 +245,11 @@ if (!app.requestSingleInstanceLock()) {
     return controller;
   }
 
+  function getUpdateService(): UpdateService {
+    if (!updateService) throw new Error('ClaimShelf is still starting.');
+    return updateService;
+  }
+
   function registerIpc(): void {
     ipcMain.handle('state:get', (event) => {
       assertTrusted(event);
@@ -271,6 +304,27 @@ if (!app.requestSingleInstanceLock()) {
       await getController().clearAllData();
     });
 
+    ipcMain.handle('update:get', (event) => {
+      assertTrusted(event);
+      return getUpdateService().getState();
+    });
+
+    ipcMain.handle('update:check', async (event) => {
+      assertTrusted(event);
+      return getUpdateService().checkForUpdates();
+    });
+
+    ipcMain.handle('update:restart', (event) => {
+      assertTrusted(event);
+      return getUpdateService().restartToInstall();
+    });
+
+    ipcMain.handle('app:open-external', async (event, url: unknown) => {
+      assertTrusted(event);
+      if (!isAllowedExternalUrl(url)) throw new Error('That link is not allowed.');
+      await shell.openExternal(url);
+    });
+
     // These two channels come from our sandboxed store preloads, not from the main UI.
     ipcMain.on('session:ls:get', (event, payload: unknown) => {
       try {
@@ -310,6 +364,20 @@ if (!app.requestSingleInstanceLock()) {
     buildMainWindow();
     buildTray();
 
+    const buildKind = detectBuildKind({
+      isPackaged: app.isPackaged,
+      platform: process.platform,
+      exePath: app.getPath('exe'),
+      exists: existsSync,
+    });
+    updateService = new UpdateService({
+      version: app.getVersion(),
+      kind: buildKind,
+      driver: buildKind === 'installer' ? createInstallerUpdateDriver() : null,
+      fetchLatestYml,
+      onState: emitUpdate,
+    });
+
     controller = new AppController({
       vault,
       cipher,
@@ -325,6 +393,7 @@ if (!app.requestSingleInstanceLock()) {
 
     registerIpc();
     await loadRenderer();
+    updateService.start();
     void controller.start().catch(() => {
       emitToast({ kind: 'error', message: 'ClaimShelf could not finish starting. Try restarting the app.' });
     });
@@ -340,6 +409,7 @@ if (!app.requestSingleInstanceLock()) {
     isQuitting = true;
     if (quitting) return;
     quitting = true;
+    updateService?.stop();
     void controller.shutdown()
       .catch(() => undefined)
       .finally(() => {

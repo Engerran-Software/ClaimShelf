@@ -1,4 +1,5 @@
 import type { AppState, ClaimOutcomeKind, StoreId } from './types';
+import type { UpdateState } from './update';
 
 export interface ToastMessage {
   kind: 'success' | 'info' | 'attention' | 'error';
@@ -34,6 +35,11 @@ export interface ClaimShelfApi {
   exportCsv(): Promise<ExportResult>;
   openDataFolder(): Promise<void>;
   clearAllData(): Promise<void>;
+  getUpdateState(): Promise<UpdateState>;
+  onUpdate(callback: (state: UpdateState) => void): () => void;
+  checkForUpdates(): Promise<UpdateState>;
+  restartToInstall(): Promise<boolean>;
+  openExternal(url: string): Promise<void>;
 }
 
 declare global {

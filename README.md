@@ -20,7 +20,7 @@ store profiles on your PC.
 - Keeps a claim history with **Export CSV**, and remembers which games are already in your library.
 - Runs quietly in the system tray, can start with Windows, and can notify you about new games.
 
-**Supported in version 1.0.1:** Epic Games Store, Steam, GOG and IndieGala.
+**Supported in version 1.1.0:** Epic Games Store, Steam, GOG and IndieGala.
 
 **Not included in version 1:** Prime Gaming. Its freebies need an Amazon Prime / Luna account and
 often arrive as codes that must be redeemed on other stores. That is a separate flow, so Prime
@@ -30,10 +30,13 @@ Gaming was left out instead of being shipped half-working.
 
 Choose one download from the [latest GitHub release](https://github.com/Engerran-Software/ClaimShelf/releases/latest):
 
-- **Setup file:** run `ClaimShelf-1.0.1-win-x64-setup.exe`. By default it installs ClaimShelf for your
+- **Setup file:** run `ClaimShelf-1.1.0-win-x64-setup.exe`. By default it installs ClaimShelf for your
   Windows user only (the setup also offers an all-users install, which needs administrator rights),
   creates Desktop and Start menu shortcuts, and adds an entry in Windows Settings → Apps.
-- **Portable ZIP:** extract `ClaimShelf-1.0.1-win-x64.zip` and run `ClaimShelf.exe`.
+- **Portable ZIP:** extract `ClaimShelf-1.1.0-win-x64.zip` and run `ClaimShelf.exe`.
+- **Updates:** installer builds get automatic updates from GitHub Releases and show a notice when a
+  restart is ready. Portable ZIP builds cannot update themselves; download the newest ZIP from the
+  [releases page](https://github.com/Engerran-Software/ClaimShelf/releases/latest) to update.
 
 Then:
 
@@ -86,6 +89,11 @@ The build is **not code-signed**. Windows SmartScreen may show "Windows protecte
 - Optional start with Windows (starts hidden in the tray).
 - Optional notifications for newly listed games.
 - Single-instance lock: starting ClaimShelf again focuses the existing window.
+- **Automatic updates** for installed copies: checks GitHub Releases on startup and every 4 hours,
+  downloads in the background, then shows **Update ready - restart to install**. Portable ZIP builds
+  show **New version available** with a link to the release page instead.
+- **Join our Discord** in the sidebar opens [Engerran's Software Discord](https://discord.gg/JHrJy6KCzk)
+  in your default browser.
 
 ## Security and privacy
 
@@ -166,9 +174,14 @@ npm run icon                     # rebuild build/icon.png and build/icon.ico
   the temporary installer to extract the uninstaller. The setup file defaults to the current
   user and can be updated by running a newer setup file. The zip is made by
   `scripts/package-win.mjs` and contains `ClaimShelf.exe` and its runtime files.
-- Automatic updates are not enabled yet. The GitHub Releases publish config is ready for
-  `Engerran-Software/ClaimShelf`. A later release can add `electron-updater`, then publish the
-  NSIS setup file, its `.blockmap` file and `latest.yml` from the same electron-builder build.
+- Automatic updates use `electron-updater` with the GitHub Releases publish config for
+  `Engerran-Software/ClaimShelf`. Installed copies check on startup and every 4 hours, download in
+  the background, verify the update against the SHA-512 value in `latest.yml` over HTTPS, and show
+  **Update ready - restart to install**. Portable ZIP builds check `latest.yml` for a newer version
+  and link to the release page instead of self-updating. ClaimShelf is not code-signed yet, so the
+  updater skips the Windows publisher signature check for now; remove that override once releases
+  are code-signed. Publish the NSIS setup file, its `.blockmap` file and `latest.yml` together in
+  each GitHub release.
 - The packaged app's `resources` folder includes `LICENSE`, `NOTICE`, `README.md` and the font
   licenses from `licenses/`.
 

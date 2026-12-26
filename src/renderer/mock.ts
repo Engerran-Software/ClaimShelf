@@ -1,4 +1,5 @@
 import type { ClaimShelfApi, ClaimGameResult, ExportResult, ToastMessage } from '../shared/api';
+import { initialUpdateState, isAllowedExternalUrl, type BuildKind, type UpdateState } from '../shared/update';
 import {
   defaultSettings,
   defaultStoreStatuses,
@@ -214,7 +215,7 @@ function createPreviewState(): AppState {
       dataPath: 'C:\\Users\\you\\AppData\\Roaming\\ClaimShelf',
     },
     loginWindow: null,
-    version: '1.0.0',
+    version: '1.1.0',
   };
 }
 
@@ -242,6 +243,10 @@ export function createMockApi(): ClaimShelfApi {
   let claiming = false;
   const stateListeners = new Set<(next: AppState) => void>();
   const toastListeners = new Set<(toast: ToastMessage) => void>();
+  const previewKind: BuildKind =
+    new URLSearchParams(window.location.search).get('portable') === '1' ? 'portable' : 'installer';
+  let update: UpdateState = initialUpdateState(previewKind, '1.1.0');
+  const updateListeners = new Set<(next: UpdateState) => void>();
 
   const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
   const clone = (): AppState => structuredClone(state);
@@ -251,6 +256,10 @@ export function createMockApi(): ClaimShelfApi {
   };
   const toast = (kind: ToastMessage['kind'], message: string) => {
     for (const listener of toastListeners) listener({ kind, message });
+  };
+  const emitUpdate = () => {
+    const snapshot = structuredClone(update);
+    for (const listener of updateListeners) listener(snapshot);
   };
 
   const reschedule = () => {
@@ -380,6 +389,10 @@ export function createMockApi(): ClaimShelfApi {
       toastListeners.add(callback);
       return () => toastListeners.delete(callback);
     },
+    onUpdate(callback) {
+      updateListeners.add(callback);
+      return () => updateListeners.delete(callback);
+    },
     async updateSettings(patch) {
       state.settings = normalizeSettings(patch, state.settings);
       if (state.nextRunAt !== null || state.settings.autoClaim) reschedule();
@@ -495,6 +508,51 @@ export function createMockApi(): ClaimShelfApi {
       void previousAutoStart;
       emit();
       toast('info', 'All ClaimShelf data and saved sign-ins were removed.');
+    },
+    async getUpdateState() {
+      return structuredClone(update);
+    },
+    async checkForUpdates() {
+      if (
+        update.kind === 'development' ||
+        update.status === 'checking' ||
+        update.status === 'downloading' ||
+        update.status === 'ready'
+      ) {
+        return structuredClone(update);
+      }
+      update = { ...update, status: 'checking', message: null, progress: null };
+      emitUpdate();
+      await sleep(700);
+      const checkedAt = new Date().toISOString();
+      if (update.kind === 'portable') {
+        update = {
+          ...update,
+          status: 'available',
+          availableVersion: '1.2.0',
+          progress: null,
+          lastCheckedAt: checkedAt,
+        };
+      } else {
+        update = {
+          ...update,
+          status: 'ready',
+          availableVersion: '1.2.0',
+          progress: 100,
+          lastCheckedAt: checkedAt,
+        };
+      }
+      emitUpdate();
+      return structuredClone(update);
+    },
+    async restartToInstall() {
+      if (update.kind !== 'installer' || update.status !== 'ready') return false;
+      toast('info', 'Preview mode: the desktop app closes, installs the update and restarts here.');
+      return true;
+    },
+    async openExternal(url) {
+      if (!isAllowedExternalUrl(url)) throw new Error('That link is not allowed.');
+      window.open(url, '_blank', 'noopener,noreferrer');
     },
   };
 }

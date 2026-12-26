@@ -8,6 +8,7 @@ import {
 } from '../../shared/types';
 import { describeFrequency } from '../../shared/schedule';
 import { formatCountdown, formatRelative } from '../../shared/format';
+import type { UpdateState } from '../../shared/update';
 import { Icon, type IconName } from '../components/Icon';
 import { LogoMark } from '../components/LogoMark';
 import { Toggle } from '../components/Toggle';
@@ -15,9 +16,14 @@ import { Toggle } from '../components/Toggle';
 interface SettingsPageProps {
   state: AppState;
   now: number;
+  update: UpdateState;
   onUpdateSettings: (patch: Record<string, unknown>) => void;
   onOpenFolder: () => void;
   onRequestClear: () => void;
+  onCheckForUpdates: () => void;
+  onRestartToUpdate: () => void;
+  onOpenExternal: (url: string) => void;
+  restartingUpdate: boolean;
 }
 
 interface SettingRowProps {
@@ -32,6 +38,37 @@ function hourLabel(hour: number): string {
   return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(
     new Date(2000, 0, 1, hour, 0, 0),
   );
+}
+
+function updateDescription(update: UpdateState, now: number): string {
+  const version = update.availableVersion ? ` ${update.availableVersion}` : '';
+  switch (update.status) {
+    case 'checking':
+      return 'Checking GitHub Releases for a newer version…';
+    case 'downloading':
+      return update.progress !== null
+        ? `Downloading ClaimShelf${version} in the background… ${update.progress}%. You can keep using the app.`
+        : `Downloading ClaimShelf${version} in the background. You can keep using the app.`;
+    case 'ready':
+      return `ClaimShelf${version} is downloaded and ready. Restart to install it.`;
+    case 'up-to-date':
+      return update.lastCheckedAt
+        ? `You have the latest version. Last checked ${formatRelative(update.lastCheckedAt, now)}.`
+        : 'You have the latest version.';
+    case 'available':
+      return `ClaimShelf${version} is available. Portable ZIP builds update by downloading the new ZIP from GitHub Releases.`;
+    case 'error':
+      return update.message ?? 'Could not check for updates. Check your connection and try again.';
+    case 'idle':
+    default:
+      if (update.kind === 'installer') {
+        return 'ClaimShelf checks GitHub Releases on startup and every 4 hours. Updates download in the background.';
+      }
+      if (update.kind === 'portable') {
+        return 'Portable ZIP builds do not update themselves. Check here for a new version, then download the new ZIP from GitHub Releases.';
+      }
+      return 'Update checks run in the installed Windows app.';
+  }
 }
 
 function SettingRow({ icon, title, desc, control, disabled = false }: SettingRowProps) {
@@ -52,9 +89,14 @@ function SettingRow({ icon, title, desc, control, disabled = false }: SettingRow
 export function SettingsPage({
   state,
   now,
+  update,
   onUpdateSettings,
   onOpenFolder,
   onRequestClear,
+  onCheckForUpdates,
+  onRestartToUpdate,
+  onOpenExternal,
+  restartingUpdate,
 }: SettingsPageProps) {
   const { settings, security } = state;
   const nextMs = state.nextRunAt ? Date.parse(state.nextRunAt) : null;
@@ -362,6 +404,77 @@ export function SettingsPage({
               <Icon name="trash" size={15} />
               Clear all data
             </button>
+          </div>
+        </section>
+
+        <section className="panel settings-panel">
+          <div className="panel-heading">
+            <h2>Updates</h2>
+            <p>Installer copies update automatically. Portable ZIP copies update by hand.</p>
+          </div>
+          <div className="setting-rows">
+            <SettingRow
+              icon="download"
+              title={`Current version: ${state.version}`}
+              desc={updateDescription(update, now)}
+              control={
+                <div className="update-actions">
+                  {update.kind === 'portable' && update.status === 'available' ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => onOpenExternal(update.releaseUrl)}
+                    >
+                      <Icon name="external" size={14} />
+                      View release
+                    </button>
+                  ) : null}
+                  {update.kind === 'installer' && update.status === 'ready' ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={onRestartToUpdate}
+                      disabled={restartingUpdate}
+                    >
+                      {restartingUpdate ? <span className="spinner spinner-xs" /> : <Icon name="refresh" size={14} />}
+                      {restartingUpdate ? 'Restarting…' : 'Restart to install'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={onCheckForUpdates}
+                      disabled={
+                        update.kind === 'development' ||
+                        update.status === 'checking' ||
+                        update.status === 'downloading'
+                      }
+                    >
+                      {update.status === 'checking' ? (
+                        <span className="spinner spinner-xs" />
+                      ) : (
+                        <Icon name="refresh" size={14} />
+                      )}
+                      {update.status === 'checking'
+                        ? 'Checking…'
+                        : update.status === 'downloading'
+                          ? 'Downloading…'
+                          : 'Check for updates'}
+                    </button>
+                  )}
+                </div>
+              }
+            />
+          </div>
+          <div className="panel-footnote">
+            <Icon name="info" size={15} />
+            <span>
+              {update.kind === 'installer'
+                ? 'Updates come from GitHub Releases over HTTPS. ClaimShelf checks on startup and every 4 hours.'
+                : update.kind === 'portable'
+                  ? 'Portable ZIP builds cannot install updates themselves. Use View release to download the new ZIP.'
+                  : 'Update checks run in the installed Windows app.'}
+            </span>
           </div>
         </section>
 

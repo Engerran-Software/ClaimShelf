@@ -4,6 +4,7 @@ export type IconName =
   | 'grid'
   | 'gift'
   | 'checkCircle'
+  | 'discord'
   | 'store'
   | 'sliders'
   | 'lock'
@@ -67,6 +68,14 @@ function iconBody(name: IconName, filled: boolean): ReactNode {
         <>
           <circle cx="12" cy="12" r="9" />
           <path d="m8.3 12.4 2.7 2.7 4.9-5.4" />
+        </>
+      );
+    case 'discord':
+      return (
+        <>
+          <path d="M20.5 11.6c0 4.2-3.8 7.6-8.5 7.6-1 0-2-.2-2.9-.5L4 20.5l1.3-4A7.2 7.2 0 0 1 3.5 11.6C3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z" />
+          <circle cx="9" cy="11.6" r="1" fill="currentColor" stroke="none" />
+          <circle cx="15" cy="11.6" r="1" fill="currentColor" stroke="none" />
         </>
       );
     case 'store':
