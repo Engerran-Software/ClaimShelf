@@ -88,6 +88,12 @@ export class AppController {
   private runPromise: Promise<void> | null = null;
   private manualPromise: Promise<ClaimGameResult> | null = null;
   private listingPromise: Promise<void> | null = null;
+  private readonly sessionVersions: Record<StoreId, number> = {
+    epic: 0,
+    steam: 0,
+    gog: 0,
+    indiegala: 0,
+  };
 
   private saveTimer: NodeJS.Timeout | null = null;
   private saveError: string | undefined;
@@ -333,22 +339,31 @@ export class AppController {
     const fetched = new Map<StoreId, Game[]>();
     const failed: Partial<Record<StoreId, string>> = {};
     const logins: Partial<Record<StoreId, StoreLogin>> = {};
+    const versions = { ...this.sessionVersions };
 
     await Promise.all(enabled.map(async (store) => {
       try {
         const feed = await STORE_ADAPTERS[store].fetchFeed(this.ctxFor(store));
+        if (this.sessionVersions[store] !== versions[store]) return;
         fetched.set(store, this.cleanGames(store, feed.games));
         if (feed.login && feed.login !== 'unknown') logins[store] = feed.login;
       } catch (error) {
+        if (this.sessionVersions[store] !== versions[store]) return;
         failed[store] = friendlyError(error);
       } finally {
-        await this.sessions.snapshot(store).catch(() => undefined);
+        if (this.sessionVersions[store] === versions[store]) {
+          await this.sessions.snapshot(store).catch(() => undefined);
+        }
       }
     }));
 
     const merged: Game[] = [];
     for (const store of STORE_IDS) {
       if (!this.data.settings.stores[store]) continue;
+      if (this.sessionVersions[store] !== versions[store]) {
+        merged.push(...this.data.games.filter((game) => game.store === store));
+        continue;
+      }
       if (fetched.has(store)) merged.push(...(fetched.get(store) ?? []));
       else merged.push(...this.data.games.filter((game) => game.store === store));
     }
@@ -1045,6 +1060,7 @@ export class AppController {
     if (!isStoreId(store)) throw new Error('Unknown store.');
     if (this.runPromise || this.manualPromise) throw new Error('Wait for the running check to finish before signing out.');
     if (this.loginWindowStore === store) this.closeLoginWindow();
+    this.sessionVersions[store] += 1;
     await this.sessions.clear(store);
     this.data.claimedKeys = this.data.claimedKeys.filter((key) => !key.startsWith(`${store}:`));
     for (const game of this.data.games) {
@@ -1064,6 +1080,7 @@ export class AppController {
     const pendingListing = this.listingPromise;
     if (pendingListing) await pendingListing.catch(() => undefined);
     this.closeLoginWindow();
+    for (const store of STORE_IDS) this.sessionVersions[store] += 1;
     this.clearTimer();
     this.nextAtMs = null;
     this.pendingStartup = true;
