@@ -53,18 +53,20 @@ export function FreeGamesPage({
     );
   };
 
+  const enabledGames = state.games.filter((game) => state.settings.stores[game.store]);
+
   const countFor = (store: StoreFilter) =>
-    state.games.filter(
+    enabledGames.filter(
       (game) => inView(game) && matchesQuery(game) && (store === 'all' || game.store === store),
     ).length;
 
   const matchesFilters = (game: Game) =>
     (storeFilter === 'all' || game.store === storeFilter) && matchesQuery(game);
 
-  const current = state.games.filter((game) => !game.upcoming && matchesFilters(game));
-  const upcoming = state.games.filter((game) => game.upcoming && matchesFilters(game));
+  const current = enabledGames.filter((game) => !game.upcoming && matchesFilters(game));
+  const upcoming = enabledGames.filter((game) => game.upcoming && matchesFilters(game));
   const total = (view !== 'upcoming' ? current.length : 0) + (view !== 'current' ? upcoming.length : 0);
-  const anyUpcoming = state.games.some((game) => game.upcoming);
+  const anyUpcoming = enabledGames.some((game) => game.upcoming);
   const filtersActive = storeFilter !== 'all' || needle !== '' || view !== 'all';
   const errorStores = STORE_IDS.filter((store) => state.feedErrors[store]);
 
