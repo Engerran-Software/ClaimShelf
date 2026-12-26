@@ -3,8 +3,11 @@ import {
   FREQUENCY_LABELS,
   FREQUENCY_VALUES,
   STEAM_RATING_OPTIONS,
+  THEME_LABELS,
+  THEME_VALUES,
   type AppState,
   type Frequency,
+  type ThemeMode,
 } from '../../shared/types';
 import { describeFrequency } from '../../shared/schedule';
 import { formatCountdown, formatRelative } from '../../shared/format';
@@ -15,6 +18,7 @@ import { Toggle } from '../components/Toggle';
 interface SettingsPageProps {
   state: AppState;
   now: number;
+  osDark: boolean;
   onUpdateSettings: (patch: Record<string, unknown>) => void;
   onOpenFolder: () => void;
   onRequestClear: () => void;
@@ -52,6 +56,7 @@ function SettingRow({ icon, title, desc, control, disabled = false }: SettingRow
 export function SettingsPage({
   state,
   now,
+  osDark,
   onUpdateSettings,
   onOpenFolder,
   onRequestClear,
@@ -79,6 +84,51 @@ export function SettingsPage({
       </header>
 
       <div className="settings-stack">
+        <section className="panel settings-panel">
+          <div className="panel-heading">
+            <h2>Appearance</h2>
+            <p>Switch between Day mode, Night mode, or follow your system preference automatically.</p>
+          </div>
+          <div className="setting-rows">
+            <SettingRow
+              icon={
+                settings.theme === 'light'
+                  ? 'sun'
+                  : settings.theme === 'dark'
+                    ? 'moon'
+                    : osDark
+                      ? 'moon'
+                      : 'sun'
+              }
+              title="Theme"
+              desc={
+                settings.theme === 'system'
+                  ? `Following your system preference (currently ${osDark ? 'Night' : 'Day'}).`
+                  : `Pinned to ${THEME_LABELS[settings.theme]} mode regardless of system preference.`
+              }
+              control={
+                <div className="segmented theme-segmented" role="group" aria-label="Theme mode">
+                  {THEME_VALUES.map((mode: ThemeMode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={`seg${settings.theme === mode ? ' is-active' : ''}`}
+                      aria-pressed={settings.theme === mode}
+                      onClick={() => onUpdateSettings({ theme: mode })}
+                    >
+                      <Icon
+                        name={mode === 'light' ? 'sun' : mode === 'dark' ? 'moon' : 'monitor'}
+                        size={14}
+                      />
+                      {THEME_LABELS[mode]}
+                    </button>
+                  ))}
+                </div>
+              }
+            />
+          </div>
+        </section>
+
         <section className="panel settings-panel">
           <div className="panel-heading">
             <h2>Automatic claiming</h2>

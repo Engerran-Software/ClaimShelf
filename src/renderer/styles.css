@@ -17,26 +17,35 @@
 
 /* ------------------------------------------------------------------ tokens */
 :root {
-  --bg: #0b0d12;
-  --panel: #131823;
-  --panel-soft: #171d2a;
-  --border: rgba(255, 255, 255, 0.075);
-  --border-strong: rgba(255, 255, 255, 0.13);
-  --text: #f5f0e6;
-  --text-soft: #c7ccd6;
-  --muted: #8b94a5;
-  --faint: #667083;
-  --amber: #f6b84a;
-  --amber-strong: #ffcb6b;
-  --coral: #f47a65;
-  --teal: #4ac9b4;
-  --green: #55d6a4;
-  --danger: #ff766d;
-  --blue: #6aa7ff;
+  color-scheme: light dark;
+
+  --bg: light-dark(#f5f2eb, #0b0d12);
+  --panel: light-dark(#ffffff, #131823);
+  --panel-soft: light-dark(#efebe2, #171d2a);
+  --border: light-dark(rgba(22, 26, 36, 0.095), rgba(255, 255, 255, 0.075));
+  --border-strong: light-dark(rgba(22, 26, 36, 0.17), rgba(255, 255, 255, 0.13));
+  --text: light-dark(#181c24, #f5f0e6);
+  --text-soft: light-dark(#3b4354, #c7ccd6);
+  --muted: light-dark(#5d6678, #8b94a5);
+  --faint: light-dark(#768092, #667083);
+  --amber: light-dark(#c77c0d, #f6b84a);
+  --amber-strong: light-dark(#a46205, #ffcb6b);
+  --coral: light-dark(#d95842, #f47a65);
+  --teal: light-dark(#178575, #4ac9b4);
+  --green: light-dark(#1a8c62, #55d6a4);
+  --danger: light-dark(#cf3e35, #ff766d);
+  --blue: light-dark(#2a6fd6, #6aa7ff);
   --font-sans: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
   --sidebar-w: 236px;
-  color-scheme: dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
 }
 
 /* ------------------------------------------------------------------ base */
@@ -3880,4 +3889,301 @@ img {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ------------------------------------------------------------------ theme toggle & day mode */
+.theme-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: light-dark(rgba(22, 26, 36, 0.03), rgba(255, 255, 255, 0.035));
+  color: var(--text);
+  text-align: left;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.theme-chip:hover {
+  background: light-dark(rgba(22, 26, 36, 0.06), rgba(255, 255, 255, 0.06));
+  border-color: var(--border-strong);
+}
+
+.theme-chip-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  flex: none;
+  background: light-dark(rgba(199, 124, 13, 0.12), rgba(246, 184, 74, 0.14));
+  color: var(--amber);
+}
+
+.theme-chip-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.theme-chip-text strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.theme-chip-text span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.theme-segmented .seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Complete Day mode surface tokens — automatically follows color-scheme: light */
+:root {
+  --day-bg-grad-a: light-dark(rgba(232, 169, 64, 0.12), rgba(246, 184, 74, 0.095));
+  --day-bg-grad-b: light-dark(rgba(30, 158, 138, 0.08), rgba(74, 201, 180, 0.055));
+  --day-sidebar-bg: light-dark(rgba(255, 253, 249, 0.88), rgba(10, 13, 19, 0.74));
+  --day-surface-hi: light-dark(rgba(255, 255, 255, 0.96), rgba(23, 29, 42, 0.82));
+  --day-surface-lo: light-dark(rgba(248, 245, 238, 0.96), rgba(17, 22, 32, 0.85));
+  --day-hover-wash: light-dark(rgba(22, 26, 36, 0.055), rgba(255, 255, 255, 0.045));
+  --day-subtle-wash: light-dark(rgba(22, 26, 36, 0.035), rgba(255, 255, 255, 0.035));
+  --day-control-bg: light-dark(#ffffff, rgba(12, 16, 24, 0.85));
+  --day-scroll-thumb: light-dark(rgba(22, 26, 36, 0.18), rgba(255, 255, 255, 0.13));
+  --day-scroll-thumb-hover: light-dark(rgba(22, 26, 36, 0.3), rgba(255, 255, 255, 0.24));
+  --day-card-shadow: light-dark(0 8px 26px rgba(24, 28, 36, 0.07), 0 18px 46px rgba(0, 0, 0, 0.24));
+  --day-modal-backdrop: light-dark(rgba(24, 28, 36, 0.42), rgba(5, 7, 11, 0.72));
+  --day-modal-bg: light-dark(#ffffff, #141925);
+  --day-toast-bg: light-dark(#ffffff, #171e2d);
+  --day-toggle-off: light-dark(rgba(22, 26, 36, 0.12), rgba(255, 255, 255, 0.07));
+  --day-toggle-knob: light-dark(#ffffff, #e9edf5);
+}
+
+body {
+  background:
+    radial-gradient(920px 540px at 84% -12%, var(--day-bg-grad-a), transparent 62%),
+    radial-gradient(760px 540px at -6% 108%, var(--day-bg-grad-b), transparent 60%),
+    var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--day-scroll-thumb);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--day-scroll-thumb-hover);
+}
+
+.sidebar {
+  background: var(--day-sidebar-bg);
+}
+
+.nav-item:hover,
+.btn-secondary,
+.btn-ghost:hover:not(:disabled) {
+  background: var(--day-hover-wash);
+}
+
+.vault-chip,
+.hero-auto,
+.freshness,
+.data-row,
+.store-status-box {
+  background: var(--day-subtle-wash);
+}
+
+.panel,
+.stat-card,
+.game-card,
+.store-card,
+.claim-stat,
+.claim-list,
+.how-strip,
+.empty-state,
+.empty-inline,
+.recent-row,
+.vault-hero {
+  background: linear-gradient(180deg, var(--day-surface-hi), var(--day-surface-lo));
+  box-shadow: var(--day-card-shadow);
+}
+
+.hero {
+  background: linear-gradient(135deg, rgba(27, 34, 49, 0.96), rgba(16, 20, 29, 0.98));
+  box-shadow: var(--day-card-shadow);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) .hero {
+  background: linear-gradient(135deg, #fffdf8 0%, #f6efe1 55%, #eef4f2 100%);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:has(> head > meta[name="color-scheme"][content="light dark"]) .hero {
+    background: linear-gradient(135deg, #fffdf8 0%, #f6efe1 55%, #eef4f2 100%);
+  }
+}
+
+.hero-float {
+  background: light-dark(rgba(255, 255, 255, 0.92), rgba(14, 18, 27, 0.86));
+  color: var(--text);
+  box-shadow: light-dark(0 10px 26px rgba(24, 28, 36, 0.14), 0 14px 30px rgba(0, 0, 0, 0.4));
+}
+
+.select,
+.search-field {
+  background: var(--day-control-bg);
+}
+
+.select option {
+  background: var(--panel);
+  color: var(--text);
+}
+
+.toggle {
+  background: var(--day-toggle-off);
+  border-color: var(--border-strong);
+}
+
+.toggle-knob {
+  background: var(--day-toggle-knob);
+}
+
+.chip,
+.segmented {
+  background: var(--day-subtle-wash);
+}
+
+.chip:hover,
+.seg:hover {
+  background: var(--day-hover-wash);
+}
+
+.chip.is-active,
+.seg.is-active {
+  background: light-dark(#fff2d6, rgba(246, 184, 74, 0.18));
+  color: light-dark(#8b5200, var(--amber-strong));
+  border-color: light-dark(rgba(199, 124, 13, 0.38), rgba(246, 184, 74, 0.36));
+}
+
+.nav-item.is-active {
+  background: linear-gradient(90deg, rgba(246, 184, 74, 0.17), rgba(246, 184, 74, 0.045));
+  color: var(--text);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) .nav-item.is-active {
+  background: linear-gradient(90deg, rgba(217, 138, 18, 0.16), rgba(217, 138, 18, 0.04));
+  color: #8b5200;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:has(> head > meta[name="color-scheme"][content="light dark"]) .nav-item.is-active {
+    background: linear-gradient(90deg, rgba(217, 138, 18, 0.16), rgba(217, 138, 18, 0.04));
+    color: #8b5200;
+  }
+}
+
+.nav-badge {
+  background: light-dark(rgba(22, 26, 36, 0.08), rgba(255, 255, 255, 0.08));
+}
+
+.nav-item.is-active .nav-badge {
+  background: light-dark(rgba(199, 124, 13, 0.18), rgba(246, 184, 74, 0.22));
+  color: light-dark(#8b5200, var(--amber-strong));
+}
+
+.modal-backdrop {
+  background: var(--day-modal-backdrop);
+}
+
+.modal-card {
+  background: var(--day-modal-bg);
+  box-shadow: light-dark(0 24px 64px rgba(24, 28, 36, 0.22), 0 30px 80px rgba(0, 0, 0, 0.6));
+}
+
+.toast {
+  background: var(--day-toast-bg);
+  box-shadow: light-dark(0 12px 34px rgba(24, 28, 36, 0.14), 0 18px 46px rgba(0, 0, 0, 0.45));
+}
+
+.splash {
+  background: var(--bg);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: light-dark(rgba(22, 26, 36, 0.09), rgba(255, 255, 255, 0.075));
+  border-color: var(--border-strong);
+}
+
+.hero-title,
+.page-title,
+.brand-name,
+.stat-value,
+.game-title,
+.store-identity-text h2,
+.section-head h2,
+.section-title-row h2,
+.side-head h3,
+.panel-heading h2,
+.panel-heading h3,
+.setting-title,
+.data-row-text strong,
+.vault-hero-title,
+.vault-chip-text strong,
+.signin-banner-text strong,
+.danger-text strong,
+.about-title h2,
+.claim-title,
+.claim-stat-count,
+.recent-title,
+.store-row-name,
+.upcoming-title,
+.empty-state h2,
+.empty-inline-text strong,
+.modal-card h2,
+.splash-name,
+.hero-meta strong,
+.hero-float strong,
+.hero-auto-label,
+.month-head h2,
+.how-step strong,
+.select,
+.search-field input {
+  color: var(--text);
+}
+
+.modal-note {
+  background: light-dark(rgba(22, 26, 36, 0.035), rgba(255, 255, 255, 0.035));
+}
+
+.btn-danger {
+  color: light-dark(#b42318, #ff9a92);
+}
+
+.btn-danger:hover:not(:disabled) {
+  color: light-dark(#912018, #ffb5ae);
+}
+
+.login-pill-connected,
+.game-owned {
+  color: light-dark(#146c4a, var(--green));
+}
+
+.skip-note {
+  color: light-dark(#8b5200, #e6c07b);
+  background: light-dark(rgba(199, 124, 13, 0.1), rgba(246, 184, 74, 0.09));
+}
+
+.vault-pill {
+  color: light-dark(#146c4a, var(--green));
+  background: light-dark(rgba(26, 140, 98, 0.12), rgba(85, 214, 164, 0.13));
+}
+
+.hero-result {
+  color: var(--text-soft);
 }
