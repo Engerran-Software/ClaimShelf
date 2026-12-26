@@ -99,6 +99,8 @@ describe('format helpers', () => {
     expect(formatEndsAt('2026-12-20T11:00:00.000Z', now)).toBe('Ended');
     expect(formatEndsAt(undefined, now)).toBe('Limited time');
     expect(formatCountdown(now + 20_000, now)).toBe('in 20 s');
+    expect(formatCountdown(now + (2 * 60 + 59.6) * 60_000, now)).toBe('in 3h');
+    expect(formatCountdown(now + (23 * 60 + 59.6) * 60_000, now)).toBe('in 1d');
     expect(formatCountdown(null, now)).toBe('Not scheduled');
   });
 });

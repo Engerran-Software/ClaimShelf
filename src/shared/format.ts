@@ -56,10 +56,19 @@ export function formatCountdown(targetMs: number | null, now: number): string {
   if (left <= 0) return 'Due now';
   if (left < 60_000) return `in ${Math.max(1, Math.round(left / 1000))} s`;
   if (left < HOUR) return `in ${Math.round(left / 60_000)} min`;
-  const days = Math.floor(left / DAY);
-  const hours = Math.floor((left % DAY) / HOUR);
+  let days = Math.floor(left / DAY);
+  let hours = Math.floor((left % DAY) / HOUR);
   if (days > 0) return hours > 0 ? `in ${days}d ${hours}h` : `in ${days}d`;
-  const minutes = Math.round((left % HOUR) / 60_000);
+  let minutes = Math.round((left % HOUR) / 60_000);
+  if (minutes === 60) {
+    minutes = 0;
+    hours += 1;
+    if (hours === 24) {
+      hours = 0;
+      days += 1;
+      return `in ${days}d`;
+    }
+  }
   return minutes > 0 ? `in ${hours}h ${minutes}m` : `in ${hours}h`;
 }
 
