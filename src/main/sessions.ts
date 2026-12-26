@@ -194,8 +194,14 @@ export class StoreSessions {
   updateLocalStorage(store: StoreId, origin: string, raw: unknown): boolean {
     if (!isValidOrigin(origin, store)) return false;
     const values = cleanLocalValues(raw);
-    if (Object.keys(values).length === 0) return false;
     const data = this.getData();
+    if (Object.keys(values).length === 0) {
+      const existing = data.sessions[store];
+      if (!existing || !(origin in existing.localStorage)) return false;
+      delete existing.localStorage[origin];
+      this.onChange();
+      return true;
+    }
     const current = data.sessions[store] ?? { cookies: [], localStorage: {}, savedAt: new Date().toISOString() };
     const currentOrigins = Object.keys(current.localStorage);
     if (!currentOrigins.includes(origin) && currentOrigins.length >= MAX_LOCAL_ORIGINS) return false;
