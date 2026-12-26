@@ -229,8 +229,45 @@ describe('Steam parsing', () => {
     claimResponse = new Response('{"purchaseresultdetail":9}', { status: 500 });
     expect((await steamAdapter.claim(game, ctx)).kind).toBe('already_claimed');
 
+    claimResponse = new Response('{"success":1}', { status: 200 });
+    expect((await steamAdapter.claim(game, ctx)).kind).toBe('claimed');
+
+    claimResponse = new Response('{"success":0}', { status: 200 });
+    expect((await steamAdapter.claim(game, ctx)).kind).toBe('failed');
+
+    claimResponse = new Response('{"purchaseresultdetail":15}', { status: 200 });
+    expect((await steamAdapter.claim(game, ctx)).kind).toBe('failed');
+
+    claimResponse = new Response('<html>login</html>', { status: 200 });
+    expect((await steamAdapter.claim(game, ctx)).kind).toBe('failed');
+
     claimResponse = new Response('', { status: 401 });
     expect((await steamAdapter.claim(game, ctx)).kind).toBe('signed_out');
+  });
+
+  it('handles login and agecheck redirects during Steam claim', async () => {
+    const game: Game = { id: 'steam:100', store: 'steam', title: 'Test', url: 'https://store.steampowered.com/app/100/', upcoming: false, claimId: '555' };
+    const ctxLogin = {
+      now: NOW,
+      fetch: async () => {
+        const res = new Response('<html></html>', { status: 200 });
+        Object.defineProperty(res, 'url', { value: 'https://store.steampowered.com/login/' });
+        return res;
+      },
+    };
+    expect((await steamAdapter.claim(game, ctxLogin)).kind).toBe('signed_out');
+
+    const ctxAge = {
+      now: NOW,
+      fetch: async () => {
+        const res = new Response('<html></html>', { status: 200 });
+        Object.defineProperty(res, 'url', { value: 'https://store.steampowered.com/agecheck/app/100/' });
+        return res;
+      },
+    };
+    const ageOutcome = await steamAdapter.claim(game, ctxAge);
+    expect(ageOutcome.kind).toBe('failed');
+    expect(ageOutcome.message).toMatch(/age check/i);
   });
 });
 
