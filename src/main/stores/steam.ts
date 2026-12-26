@@ -236,7 +236,8 @@ export const steamAdapter: StoreAdapter = {
     const games = await mapLimit(candidates, 3, async (row): Promise<Game | null> => {
       const ownedByApp = owned?.apps.has(row.appId) === true;
       let rating: number | null | undefined;
-      if (minRating !== null && !ownedByApp) rating = await fetchSteamRating(ctx, row.appId);
+      // Owned games keep their review score on the card; the rating rule below never skips them.
+      if (minRating !== null) rating = await fetchSteamRating(ctx, row.appId);
 
       let claimId: string | undefined;
       let endsAt: string | undefined;

@@ -246,6 +246,33 @@ describe('Steam parsing', () => {
     expect((await steamAdapter.claim(game, ctx)).kind).toBe('signed_out');
   });
 
+  it('keeps the review score on owned Steam games without applying the rating rule', async () => {
+    const ratingCalls: string[] = [];
+    const fakeFetch = async (url: string): Promise<Response> => {
+      if (url.includes('/search/')) return new Response(STEAM_SEARCH, { status: 200 });
+      if (url.includes('/dynamicstore/userdata/')) {
+        return new Response(JSON.stringify({ rgOwnedApps: [100], rgOwnedPackages: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes('/appreviews/')) {
+        ratingCalls.push(url);
+        return new Response(JSON.stringify({ success: 1, query_summary: { total_reviews: 200, total_positive: 100 } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(steamFreePage(), { status: 200 });
+    };
+    const feed = await steamAdapter.fetchFeed({ fetch: fakeFetch, now: NOW, steamMinRating: 80 });
+    const game = feed.games.find((item) => item.id === 'steam:100');
+    expect(ratingCalls.some((url) => url.includes('/appreviews/100'))).toBe(true);
+    expect(game?.inLibrary).toBe(true);
+    expect(game?.rating).toBe(50);
+    expect(game?.skipped).toBeUndefined();
+  });
+
   it('handles login and agecheck redirects during Steam claim', async () => {
     const game: Game = { id: 'steam:100', store: 'steam', title: 'Test', url: 'https://store.steampowered.com/app/100/', upcoming: false, claimId: '555' };
     const ctxLogin = {
